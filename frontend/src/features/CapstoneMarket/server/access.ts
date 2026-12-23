@@ -55,9 +55,9 @@ async function consume(key: string, max: number) {
   if (!data) throw new MarketError(429, '요청이 너무 많습니다. 10분 후에 다시 시도해 주세요.')
 }
 
-/** Vercel overwrites forwarded IPs. Also bound guesses per post across networks. */
+/** Vercel overwrites forwarded IPs. One network must not lock out owners on another. */
 export async function limitWrite(request: Request, id?: string) {
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'local'
   await consume(`${id ? 'manage' : 'create'}:${ip}`, id ? 40 : 10)
-  if (id) await consume(`post:${id.toLowerCase()}`, 15)
+  if (id) await consume(`post:${id.toLowerCase()}:${ip}`, 15)
 }

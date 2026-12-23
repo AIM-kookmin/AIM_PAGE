@@ -151,6 +151,23 @@ it('checks the shared rate limit before password verification and fails closed o
   expect(query.delete).not.toHaveBeenCalled()
 })
 
+it('limits repeated requests for one post without locking out another network', async () => {
+  const hits = new Map<string, number>()
+  service.rpc.mockImplementation(async (_, { p_key, p_max }) => {
+    const count = (hits.get(p_key) ?? 0) + 1
+    hits.set(p_key, count)
+    return { data: count <= p_max }
+  })
+  for (let i = 0; i < 16; i++) {
+    const malformed = json('DELETE', {})
+    malformed.headers.set('x-forwarded-for', '192.0.2.1')
+    expect((await DELETE(malformed, context)).status).toBe(i < 15 ? 400 : 429)
+  }
+  const owner = json('DELETE', { credentials })
+  owner.headers.set('x-forwarded-for', '192.0.2.2')
+  expect((await DELETE(owner, context)).status).toBe(200)
+})
+
 it('prevents new recruitment after the deadline but permits closing and deleting', async () => {
   jest.spyOn(Date, 'now').mockReturnValue(Date.parse(MARKET_DEADLINE))
   expect((await POST(form('POST'))).status).toBe(409)
