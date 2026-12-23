@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "test": "jest",
-    "test:db": "node --test scripts/test-profile-permissions.cjs",
+    "test:db": "node --test scripts/test-profile-permissions.cjs scripts/test-capstone-market.cjs",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "type-check": "tsc --noEmit",
