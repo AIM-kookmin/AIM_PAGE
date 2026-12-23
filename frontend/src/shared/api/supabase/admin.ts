@@ -18,6 +18,8 @@ export function getSupabaseAdmin(): SupabaseClient<Database> {
   }
 
   supabaseAdminInstance = createClient<Database>(supabaseUrl, serviceRoleKey, {
+    // Authorizations and private objects must reflect edits and revocations immediately.
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
     auth: {
       autoRefreshToken: false,
       persistSession: false
