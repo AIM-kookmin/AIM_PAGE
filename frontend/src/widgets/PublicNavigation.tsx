@@ -44,7 +44,7 @@ export default function PublicNavigation() {
           </div>
           <div className="flex shrink-0 items-center space-x-2 sm:space-x-4">
             {/* Desktop Navigation Links */}
-            <div className="hidden lg:flex items-center space-x-4">
+            <div className="hidden items-center space-x-3 whitespace-nowrap lg:flex xl:space-x-4">
               <Link href="/about" className="text-white/70 hover:text-violet-400 transition-all duration-300 hover:drop-shadow-[0_0_8px_rgba(139,92,246,0.4)]">
                 소개
               </Link>
@@ -62,6 +62,9 @@ export default function PublicNavigation() {
               </Link>
               <Link href="/recruit" className="text-white/70 hover:text-violet-400 transition-all duration-300 hover:drop-shadow-[0_0_8px_rgba(139,92,246,0.4)]">
                 모집
+              </Link>
+              <Link href="/capstone" className="text-blue-300 transition-colors hover:text-blue-200">
+                캡스톤 장터
               </Link>
               <Link href="/pinball" className="text-violet-300 hover:text-violet-200 transition-all duration-300 hover:drop-shadow-[0_0_8px_rgba(139,92,246,0.4)]">
                 핀볼
@@ -125,7 +128,7 @@ export default function PublicNavigation() {
           />
 
           {/* Drawer */}
-          <div className="fixed inset-y-0 right-0 z-50 w-80 max-w-[85vw] bg-black/95 backdrop-blur-xl border-l border-white/10 flex flex-col">
+          <div data-lenis-prevent className="fixed inset-y-0 right-0 z-50 w-80 max-w-[85vw] bg-black/95 backdrop-blur-xl border-l border-white/10 flex flex-col overflow-y-auto overscroll-contain">
             {/* Header */}
             <div className="flex items-center justify-between p-4 border-b border-white/10">
               <div className="flex items-center space-x-2">
@@ -188,6 +191,13 @@ export default function PublicNavigation() {
                 className="block px-4 py-3 text-white/70 hover:text-violet-400 hover:bg-white/5 rounded-lg transition-all duration-300"
               >
                 모집
+              </Link>
+              <Link
+                href="/capstone"
+                onClick={closeMobileMenu}
+                className="block rounded-lg px-4 py-3 text-blue-300 transition-colors hover:bg-white/5 hover:text-blue-200"
+              >
+                캡스톤 장터
               </Link>
               <Link
                 href="/pinball"
