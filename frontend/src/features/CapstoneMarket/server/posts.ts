@@ -1,4 +1,5 @@
 import 'server-only'
+import type { PostgrestSingleResponse } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { credentialsSchema, statusSchema, type CapstonePost } from '@/entities/capstone'
 import { isAdmin, limitWrite, makeVerifier, requireOwner } from './access'
@@ -64,21 +65,32 @@ export async function getAttachment(id: string) {
   return download(row.attachment)
 }
 
-/** Only upload after checking the request. Compensate for a rejected insert. */
+// A timeout or lost response may follow a successful commit. Only remove the
+// upload when the database explicitly rejected the write.
+async function finishWrite(
+  { data, error, status }: PostgrestSingleResponse<PostRow>,
+  uploaded: PostRow['attachment'] = null,
+) {
+  if (error) {
+    // The write targets one unique ID. A singular result mismatch means zero rows matched.
+    const conflict = error.code === 'PGRST116'
+    if (conflict || (status >= 400 && status < 500 && status !== 408)) await discard(uploaded)
+    if (conflict) throw changed()
+    throw error
+  }
+  if (!data) throw new Error('Missing capstone write response')
+  return { post: present(data) }
+}
+
+/** Only upload after checking the request. */
 export async function createPost(request: Request) {
   requireRecruitingPeriod()
   const { credentials, draft, file } = await readDraft(request)
   await limitWrite(request)
   const verifier = await makeVerifier(credentials)
   const attachment = file && (await upload(file))
-  try {
-    const { data, error } = await table().insert({ draft, verifier, attachment }).select().single()
-    if (error) throw error
-    return { post: present(data) }
-  } catch (error) {
-    await discard(attachment)
-    throw error
-  }
+  const result = await table().insert({ draft, verifier, attachment }).select().single()
+  return finishWrite(result, attachment)
 }
 
 // Guard changes by the version used to authorize the action. This also serializes
@@ -87,15 +99,13 @@ async function update(
   row: PostRow,
   change: Partial<Pick<PostRow, 'draft' | 'attachment' | 'status' | 'hidden'>>,
 ) {
-  const { data, error } = await table()
+  const result = await table()
     .update({ ...change, updated_at: new Date().toISOString() })
     .eq('id', row.id)
     .eq('updated_at', row.updated_at)
     .select()
-    .maybeSingle()
-  if (error) throw error
-  if (!data) throw changed()
-  return { post: present(data) }
+    .single()
+  return finishWrite(result, change.attachment)
 }
 
 async function remove(row: PostRow) {
@@ -130,14 +140,9 @@ export async function managePost(request: Request, id: string) {
   await requireOwner(credentials, row.verifier)
   if (!file && !removeAttachment) return update(row, { draft })
   const attachment = file && (await upload(file))
-  try {
-    const result = await update(row, { draft, attachment })
-    await discard(row.attachment)
-    return result
-  } catch (error) {
-    await discard(attachment)
-    throw error
-  }
+  const result = await update(row, { draft, attachment })
+  await discard(row.attachment)
+  return result
 }
 
 /** Moderation uses club admin authentication independently from post ownership. */

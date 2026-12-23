@@ -179,13 +179,28 @@ it('prevents new recruitment after the deadline but permits closing and deleting
 })
 
 it('discards only the new upload on a concurrent edit conflict', async () => {
-  query.maybeSingle.mockResolvedValueOnce({ data: row }).mockResolvedValueOnce({ data: null })
+  query.single.mockResolvedValueOnce({ status: 406, error: { code: 'PGRST116' } })
   const response = await PATCH(form('PATCH', '%PDF-1.7'), context)
   expect(response.status).toBe(409)
   expect(query.eq).toHaveBeenCalledWith('updated_at', row.updated_at)
   expect(bucket.remove).toHaveBeenCalledTimes(1)
   expect(bucket.remove).toHaveBeenCalledWith([bucket.upload.mock.calls[0][0]])
   expect(bucket.remove).not.toHaveBeenCalledWith([file.path])
+})
+
+it('discards a new upload when the insert violates a database constraint', async () => {
+  query.single.mockResolvedValueOnce({ status: 400, error: { code: '23514' } })
+  expect((await POST(form('POST', '%PDF-1.7'))).status).toBe(503)
+  expect(bucket.remove).toHaveBeenCalledWith([bucket.upload.mock.calls[0][0]])
+})
+
+it.each(['POST', 'PATCH'])('keeps attachments when the %s result is ambiguous', async method => {
+  query.single.mockResolvedValueOnce({ status: 0, error: { code: '', message: 'fetch failed' } })
+  const request = form(method, '%PDF-1.7')
+  const response = method === 'POST' ? await POST(request) : await PATCH(request, context)
+  expect(response.status).toBe(503)
+  expect(bucket.upload).toHaveBeenCalledTimes(1)
+  expect(bucket.remove).not.toHaveBeenCalled()
 })
 
 it('withdraws contact and files from a closed post even through a previously saved link', async () => {
