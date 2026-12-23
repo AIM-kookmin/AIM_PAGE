@@ -19,6 +19,7 @@ const navigation = [
   { href: '/admin/studies-management', label: '📚 스터디 관리' },
   { href: '/admin/news-management', label: '📰 뉴스 관리' },
   { href: '/admin/recruit-management', label: '📢 모집 공고 관리' },
+  { href: '/admin/capstone-management', label: '🎓 캡스톤 장터 관리' },
 ]
 
 export default function AdminLayoutClient({ children, user }: AdminLayoutClientProps) {
